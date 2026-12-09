@@ -1,0 +1,1393 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rekap Poin & Klasemen Live — LDK OSIS SMKN 2 Purbalingga 2026</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- Canvas Confetti -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+              900: '#1e1b4b',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Custom scrollbar untuk tabel horizontal agar rapi */
+    .custom-scroll::-webkit-scrollbar {
+      height: 8px;
+      width: 8px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    /* Hilangkan panah spinner bawaan input number agar lebih bersih */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+
+    /* Animasi halus untuk mode proyektor */
+    body.projector-mode .projector-hide {
+      display: none !important;
+    }
+    body.projector-mode .projector-scale-text {
+      font-size: 1.125rem;
+    }
+    body.projector-mode .projector-podium-title {
+      font-size: 1.75rem;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- ==================== HEADER UTAMA ==================== -->
+  <header class="bg-gradient-to-r from-indigo-900 via-indigo-800 to-blue-800 text-white shadow-lg sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+        <!-- Judul & Identitas Acara -->
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-white/15 backdrop-blur-md border border-white/20 flex items-center justify-center shrink-0 shadow-inner">
+            <i data-lucide="trophy" class="w-6 h-6 text-amber-300"></i>
+          </div>
+          <div>
+            <h1 class="text-base sm:text-lg md:text-xl font-extrabold tracking-tight leading-tight">
+              Rekap Poin &amp; Klasemen Live — LDK OSIS SMKN 2 Purbalingga 2026
+            </h1>
+            <p class="text-xs sm:text-sm text-indigo-100/90 font-medium flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5">
+              <span>SMAKDA Leadership Camp</span>
+              <span class="opacity-50">•</span>
+              <span>Selasa–Rabu, 15–16 Desember 2026</span>
+            </p>
+          </div>
+        </div>
+
+        <!-- Status Real-time Sync & Aksi Cepat -->
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Indikator Status Sync -->
+          <div id="syncStatusBadge" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold bg-white/10 border border-white/20 backdrop-blur-sm transition-all">
+            <span id="syncDot" class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
+            <span id="syncText">Menghubungkan...</span>
+          </div>
+
+          <!-- Toggle Mode Proyektor -->
+          <button id="btnProjectorMode" type="button" onclick="toggleProjectorMode()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-white/15 hover:bg-white/25 border border-white/20 transition cursor-pointer">
+            <i data-lucide="monitor" class="w-4 h-4"></i>
+            <span id="projectorBtnText">Mode Proyektor</span>
+          </button>
+
+          <!-- Tombol Export CSV -->
+          <button type="button" onclick="exportToCSV()" class="projector-hide inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-500/90 hover:bg-emerald-500 text-white shadow-sm transition cursor-pointer">
+            <i data-lucide="download" class="w-4 h-4"></i>
+            <span>Export CSV</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== TAB NAVIGASI UTAMA ==================== -->
+    <div class="bg-white/95 backdrop-blur border-b border-slate-200 text-slate-700">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <nav class="flex items-center gap-1 sm:gap-2 overflow-x-auto custom-scroll py-2" aria-label="Navigasi Utama">
+          <button onclick="switchTab('klasemen')" id="tab-klasemen" class="tab-btn whitespace-nowrap inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer">
+            <i data-lucide="award" class="w-4 h-4"></i>
+            <span>Klasemen &amp; Awarding</span>
+          </button>
+          <button onclick="switchTab('hari1')" id="tab-hari1" class="tab-btn projector-hide whitespace-nowrap inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer">
+            <i data-lucide="calendar-days" class="w-4 h-4"></i>
+            <span>Input Hari 1 (15 Des)</span>
+          </button>
+          <button onclick="switchTab('hari2')" id="tab-hari2" class="tab-btn projector-hide whitespace-nowrap inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer">
+            <i data-lucide="compass" class="w-4 h-4"></i>
+            <span>Input Hari 2 (16 Des)</span>
+          </button>
+          <button onclick="switchTab('panduan')" id="tab-panduan" class="tab-btn projector-hide whitespace-nowrap inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer">
+            <i data-lucide="book-open-check" class="w-4 h-4"></i>
+            <span>Panduan Pengisian</span>
+          </button>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== KONTEN UTAMA ==================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- ========================================================= -->
+    <!-- TAB 1: KLASEMEN & AWARDING                                -->
+    <!-- ========================================================= -->
+    <section id="panel-klasemen" class="tab-panel space-y-6">
+
+      <!-- Banner Aksi Awarding & Manajemen -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+        <div>
+          <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 flex items-center gap-2">
+            <span>Podium Pemenang &amp; Klasemen Real-Time</span>
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
+            Peringkat otomatis berdasarkan Total Poin Akhir → Tie-Breaker: Total Disiplin Tertinggi → Penalti Terkecil.
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="celebrateAwarding()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-gradient-to-r from-amber-400 via-orange-500 to-rose-500 text-white shadow-md hover:shadow-lg hover:scale-[1.02] active:scale-[0.98] transition cursor-pointer">
+            <i data-lucide="party-popper" class="w-4 h-4"></i>
+            <span>Rayakan Awarding 🎉</span>
+          </button>
+          <button type="button" onclick="openResetModal()" class="projector-hide inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition cursor-pointer">
+            <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+            <span>Reset Semua Poin</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- PODIUM TOP 3 (BEST TEAM 1, 2, 3) -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+        <!-- BEST TEAM 2 (PERAK) - Urutan kiri di desktop -->
+        <div id="podium-2" class="order-2 md:order-1 bg-gradient-to-b from-slate-100 to-white rounded-3xl p-5 border-2 border-slate-300 shadow-md relative overflow-hidden transition-all">
+          <div class="absolute top-0 right-0 w-24 h-24 bg-slate-200/50 rounded-bl-full -mr-6 -mt-6"></div>
+          <div class="flex items-center justify-between mb-3 relative">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-slate-200 text-slate-700">
+              🥈 BEST TEAM 2
+            </span>
+            <span class="text-xs font-bold text-slate-400">JUARA 2 • PERAK</span>
+          </div>
+          <div class="relative">
+            <h3 id="p2-name" class="projector-podium-title text-xl font-extrabold text-slate-800 truncate">Menunggu Input Poin</h3>
+            <p id="p2-meta" class="text-xs text-slate-500 font-medium mt-1">—</p>
+            <div class="mt-4 pt-3 border-t border-slate-200 flex items-baseline justify-between">
+              <span class="text-xs font-semibold text-slate-500">Total Poin</span>
+              <span id="p2-score" class="text-2xl font-black text-slate-700">0 Poin</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- BEST TEAM 1 (EMAS) - Urutan tengah & lebih tinggi di desktop -->
+        <div id="podium-1" class="order-1 md:order-2 bg-gradient-to-b from-amber-50 via-yellow-50/70 to-white rounded-3xl p-6 border-2 border-amber-400 shadow-xl relative overflow-hidden md:-translate-y-2 transition-all">
+          <div class="absolute top-0 right-0 w-32 h-32 bg-amber-300/25 rounded-bl-full -mr-8 -mt-8"></div>
+          <div class="flex items-center justify-between mb-3 relative">
+            <span class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-extrabold bg-amber-400 text-amber-950 shadow-sm">
+              🏆 BEST TEAM 1
+            </span>
+            <span class="text-xs font-extrabold text-amber-600">JUARA 1 • EMAS</span>
+          </div>
+          <div class="relative">
+            <h3 id="p1-name" class="projector-podium-title text-2xl font-black text-slate-900 truncate">Menunggu Input Poin</h3>
+            <p id="p1-meta" class="text-xs text-amber-800/80 font-semibold mt-1">—</p>
+            <div class="mt-5 pt-3 border-t border-amber-200 flex items-baseline justify-between">
+              <span class="text-xs font-bold text-amber-700">Total Poin Akhir</span>
+              <span id="p1-score" class="text-3xl font-black text-amber-600">0 Poin</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- BEST TEAM 3 (PERUNGGU) - Urutan kanan di desktop -->
+        <div id="podium-3" class="order-3 bg-gradient-to-b from-orange-50/80 to-white rounded-3xl p-5 border-2 border-orange-300 shadow-md relative overflow-hidden transition-all">
+          <div class="absolute top-0 right-0 w-24 h-24 bg-orange-200/40 rounded-bl-full -mr-6 -mt-6"></div>
+          <div class="flex items-center justify-between mb-3 relative">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-orange-200 text-orange-900">
+              🥉 BEST TEAM 3
+            </span>
+            <span class="text-xs font-bold text-orange-500">JUARA 3 • PERUNGGU</span>
+          </div>
+          <div class="relative">
+            <h3 id="p3-name" class="projector-podium-title text-xl font-extrabold text-slate-800 truncate">Menunggu Input Poin</h3>
+            <p id="p3-meta" class="text-xs text-slate-500 font-medium mt-1">—</p>
+            <div class="mt-4 pt-3 border-t border-orange-200 flex items-baseline justify-between">
+              <span class="text-xs font-semibold text-slate-500">Total Poin</span>
+              <span id="p3-score" class="text-2xl font-black text-orange-700">0 Poin</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TABEL KLASEMEN KESELURUHAN TIM -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <i data-lucide="list-ordered" class="w-5 h-5 text-indigo-600"></i>
+            <h3 class="font-bold text-slate-800 text-base">Tabel Klasemen Keseluruhan Tim</h3>
+          </div>
+          <span class="text-xs text-slate-500 font-medium">*Total Disiplin = Disiplin H1 + Disiplin H2 (Penentu Seri)</span>
+        </div>
+
+        <div class="overflow-x-auto custom-scroll">
+          <table class="w-full text-left border-collapse min-w-[860px]">
+            <thead>
+              <tr class="bg-slate-50 text-slate-600 text-xs uppercase tracking-wider border-b border-slate-200">
+                <th class="py-3.5 px-4 font-bold text-center w-20">Peringkat</th>
+                <th class="py-3.5 px-3 font-bold w-20">Kode</th>
+                <th class="py-3.5 px-3 font-bold">Nama Tim</th>
+                <th class="py-3.5 px-3 font-bold text-center">Kategori</th>
+                <th class="py-3.5 px-3 font-bold">Nama LO</th>
+                <th class="py-3.5 px-3 font-bold text-right">Subtotal H1</th>
+                <th class="py-3.5 px-3 font-bold text-right">Subtotal H2</th>
+                <th class="py-3.5 px-3 font-bold text-right">Total Disiplin*</th>
+                <th class="py-3.5 px-3 font-bold text-right text-rose-600">Total Penalti</th>
+                <th class="py-3.5 px-4 font-bold text-right w-48">TOTAL POIN AKHIR</th>
+              </tr>
+            </thead>
+            <tbody id="leaderboardBody" class="divide-y divide-slate-100 text-sm projector-scale-text">
+              <!-- Diisi otomatis oleh JS -->
+            </tbody>
+            <tfoot id="leaderboardFoot" class="bg-indigo-50/70 border-t-2 border-indigo-200 font-bold text-sm text-indigo-950">
+              <!-- Baris RATA-RATA SELURUH TIM diisi otomatis oleh JS -->
+            </tfoot>
+          </table>
+        </div>
+      </div>
+
+      <!-- GRAFIK BATANG INTERAKTIF (CHART.JS) -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+        <div class="flex items-center justify-between mb-4">
+          <div class="flex items-center gap-2">
+            <i data-lucide="bar-chart-3" class="w-5 h-5 text-indigo-600"></i>
+            <h3 class="font-bold text-slate-800 text-base">Perbandingan Total Poin Akhir Antar Tim</h3>
+          </div>
+          <span class="text-xs font-semibold text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-full">Update Real-Time</span>
+        </div>
+        <div class="relative h-72 sm:h-80 w-full">
+          <canvas id="scoreChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 2: INPUT HARI 1 (15 DESEMBER 2026)                    -->
+    <!-- ========================================================= -->
+    <section id="panel-hari1" class="tab-panel hidden space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <span class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-lg">
+            Hari Pertama • Seragam OSIS
+          </span>
+          <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 mt-1.5">
+            INPUT POIN HARI 1 — SELASA, 15 DESEMBER 2026
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
+            Edit Nama Tim, Kategori, dan Nama LO di sini (otomatis tersinkronisasi ke semua tab). Penalti cukup ketik angka positif.
+          </p>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" onclick="addNewTeam()" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition cursor-pointer">
+            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+            <span>+ Tambah Tim</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto custom-scroll">
+          <table class="w-full text-left border-collapse min-w-[1100px]">
+            <thead>
+              <tr class="text-xs uppercase tracking-wider border-b border-slate-200">
+                <th class="py-3.5 px-3 bg-slate-100 text-slate-700 font-bold w-20">Kode</th>
+                <th class="py-3.5 px-3 bg-slate-100 text-slate-700 font-bold w-40">Nama Tim</th>
+                <th class="py-3.5 px-3 bg-slate-100 text-slate-700 font-bold w-28">Kategori</th>
+                <th class="py-3.5 px-3 bg-slate-100 text-slate-700 font-bold w-36">Nama LO</th>
+                <th class="py-3.5 px-2 bg-amber-50 text-amber-900 font-bold text-center">Disiplin H1<br><span class="text-[10px] font-medium text-amber-700">(10–30)</span></th>
+                <th class="py-3.5 px-2 bg-indigo-50 text-indigo-900 font-bold text-center">Yel-Yel<br><span class="text-[10px] font-medium text-indigo-700">(50–100)</span></th>
+                <th class="py-3.5 px-2 bg-indigo-50 text-indigo-900 font-bold text-center">Kepemimpinan<br><span class="text-[10px] font-medium text-indigo-700">(0–100)</span></th>
+                <th class="py-3.5 px-2 bg-indigo-50 text-indigo-900 font-bold text-center">Public Speaking<br><span class="text-[10px] font-medium text-indigo-700">(0–100)</span></th>
+                <th class="py-3.5 px-2 bg-blue-50 text-blue-900 font-bold text-center">Event Pitching<br><span class="text-[10px] font-medium text-blue-700">(50–150)</span></th>
+                <th class="py-3.5 px-2 bg-rose-50 text-rose-800 font-bold text-center">Penalti H1 (-)<br><span class="text-[10px] font-medium text-rose-600">(Angka +)</span></th>
+                <th class="py-3.5 px-3 bg-emerald-50 text-emerald-900 font-extrabold text-right w-28">SUBTOTAL H1</th>
+                <th class="py-3.5 px-2 bg-slate-100 text-slate-500 font-bold text-center w-14">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="hari1Body" class="divide-y divide-slate-100 text-sm">
+              <!-- Diisi otomatis oleh JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 3: INPUT HARI 2 (16 DESEMBER 2026)                    -->
+    <!-- ========================================================= -->
+    <section id="panel-hari2" class="tab-panel hidden space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5">
+        <span class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg">
+          Hari Kedua • Seragam Olahraga
+        </span>
+        <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 mt-1.5">
+          INPUT POIN HARI 2 — RABU, 16 DESEMBER 2026
+        </h2>
+        <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
+          Kode, Nama Tim, Kategori, dan LO otomatis tersinkronisasi dari Hari 1. Masukkan nilai setiap pos Outbond Lapangan &amp; Wide Game Teduh.
+        </p>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto custom-scroll">
+          <table class="w-full text-left border-collapse min-w-[1350px]">
+            <thead>
+              <!-- Baris Pengelompokan Header -->
+              <tr class="text-[11px] uppercase tracking-wider font-extrabold border-b border-slate-200">
+                <th colspan="3" class="py-2 px-3 bg-slate-100 text-slate-600 text-left">Identitas Tim (Sinkron H1)</th>
+                <th colspan="1" class="py-2 px-2 bg-amber-100/70 text-amber-900 text-center border-l border-amber-200">Disiplin</th>
+                <th colspan="4" class="py-2 px-2 bg-sky-100/80 text-sky-900 text-center border-l border-sky-200">Outbond Lapangan — 4 Pos (50–100)</th>
+                <th colspan="4" class="py-2 px-2 bg-violet-100/80 text-violet-900 text-center border-l border-violet-200">Wide Game Teduh — 4 Pos (50–100)</th>
+                <th colspan="2" class="py-2 px-2 bg-rose-100/60 text-rose-900 text-center border-l border-rose-200">Penalti &amp; Subtotal</th>
+              </tr>
+              <!-- Baris Detail Kolom -->
+              <tr class="text-xs uppercase tracking-wider border-b border-slate-200">
+                <th class="py-3 px-3 bg-slate-50 text-slate-700 font-bold w-16">Kode</th>
+                <th class="py-3 px-3 bg-slate-50 text-slate-700 font-bold w-36">Nama Tim</th>
+                <th class="py-3 px-2 bg-slate-50 text-slate-700 font-bold text-center w-20">Kat.</th>
+                <th class="py-3 px-2 bg-amber-50 text-amber-900 font-bold text-center border-l border-amber-100">Disiplin H2<br><span class="text-[10px] font-medium">(10–30)</span></th>
+                <th class="py-3 px-2 bg-sky-50 text-sky-900 font-bold text-center border-l border-sky-100">Pos 1<br><span class="text-[10px] font-medium">Labirin</span></th>
+                <th class="py-3 px-2 bg-sky-50 text-sky-900 font-bold text-center">Pos 2<br><span class="text-[10px] font-medium">Tali Cup</span></th>
+                <th class="py-3 px-2 bg-sky-50 text-sky-900 font-bold text-center">Pos 3<br><span class="text-[10px] font-medium">Pipa Est.</span></th>
+                <th class="py-3 px-2 bg-sky-50 text-sky-900 font-bold text-center">Pos 4<br><span class="text-[10px] font-medium">Jejak</span></th>
+                <th class="py-3 px-2 bg-violet-50 text-violet-900 font-bold text-center border-l border-violet-100">WG 1<br><span class="text-[10px] font-medium">Dispen</span></th>
+                <th class="py-3 px-2 bg-violet-50 text-violet-900 font-bold text-center">WG 2<br><span class="text-[10px] font-medium">Pesan</span></th>
+                <th class="py-3 px-2 bg-violet-50 text-violet-900 font-bold text-center">WG 3<br><span class="text-[10px] font-medium">Konflik</span></th>
+                <th class="py-3 px-2 bg-violet-50 text-violet-900 font-bold text-center">WG 4<br><span class="text-[10px] font-medium">Menara</span></th>
+                <th class="py-3 px-2 bg-rose-50 text-rose-800 font-bold text-center border-l border-rose-100">Penalti H2<br><span class="text-[10px] font-medium">(Angka +)</span></th>
+                <th class="py-3 px-3 bg-emerald-50 text-emerald-900 font-extrabold text-right w-28">SUBTOTAL H2</th>
+              </tr>
+            </thead>
+            <tbody id="hari2Body" class="divide-y divide-slate-100 text-sm">
+              <!-- Diisi otomatis oleh JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 4: PANDUAN PENGISIAN                                  -->
+    <!-- ========================================================= -->
+    <section id="panel-panduan" class="tab-panel hidden space-y-6">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+        <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 flex items-center gap-2">
+          <i data-lucide="book-open-check" class="w-5 h-5 text-indigo-600"></i>
+          <span>Panduan Pengisian PJ Klasemen &amp; Panitia</span>
+        </h2>
+        <p class="text-xs sm:text-sm text-slate-500 mt-1">
+          Ikuti 4 langkah mudah berikut agar rekapitulasi poin LDK SMKN 2 Purbalingga berjalan cepat, akurat, dan transparan.
+        </p>
+
+        <!-- Kartu Langkah 1–4 -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mt-5">
+          <div class="p-4 rounded-2xl bg-indigo-50/70 border border-indigo-100">
+            <div class="w-8 h-8 rounded-xl bg-indigo-600 text-white font-extrabold flex items-center justify-center text-sm mb-3">1</div>
+            <h3 class="font-bold text-slate-900 text-sm">Atur Nama Tim &amp; LO</h3>
+            <p class="text-xs text-slate-600 mt-1 leading-relaxed">
+              Buka tab <strong>Input Hari 1</strong>. Ubah Nama Tim, Kategori (Putra/Putri), dan Nama LO. Perubahan langsung tersimpan otomatis dan tersinkronisasi ke semua tab serta perangkat panitia lain.
+            </p>
+          </div>
+          <div class="p-4 rounded-2xl bg-sky-50/70 border border-sky-100">
+            <div class="w-8 h-8 rounded-xl bg-sky-600 text-white font-extrabold flex items-center justify-center text-sm mb-3">2</div>
+            <h3 class="font-bold text-slate-900 text-sm">Input Poin Real-Time</h3>
+            <p class="text-xs text-slate-600 mt-1 leading-relaxed">
+              Setiap selesai sesi atau pos, masukkan nilai yang dilaporkan LO/Penjaga Pos ke kolom yang sesuai. Subtotal Hari 1, Subtotal Hari 2, dan Total Poin Akhir terhitung otomatis.
+            </p>
+          </div>
+          <div class="p-4 rounded-2xl bg-rose-50/70 border border-rose-100">
+            <div class="w-8 h-8 rounded-xl bg-rose-600 text-white font-extrabold flex items-center justify-center text-sm mb-3">3</div>
+            <h3 class="font-bold text-slate-900 text-sm">Cara Isi Penalti</h3>
+            <p class="text-xs text-slate-600 mt-1 leading-relaxed">
+              Pada kolom <strong>Penalti H1 / H2</strong> (berwarna merah muda), cukup ketik angka positif (misal: <code>10</code> atau <code>25</code>). Sistem otomatis mengurangkannya dari subtotal tim.
+            </p>
+          </div>
+          <div class="p-4 rounded-2xl bg-amber-50/70 border border-amber-100">
+            <div class="w-8 h-8 rounded-xl bg-amber-500 text-white font-extrabold flex items-center justify-center text-sm mb-3">4</div>
+            <h3 class="font-bold text-slate-900 text-sm">Tampilkan Awarding</h3>
+            <p class="text-xs text-slate-600 mt-1 leading-relaxed">
+              Pukul 10.35 WIB Hari 2, pastikan seluruh pos sudah terinput. Buka tab <strong>Klasemen &amp; Awarding</strong>, aktifkan <strong>Mode Proyektor</strong>, lalu klik <strong>Rayakan Awarding 🎉</strong>.
+            </p>
+          </div>
+        </div>
+
+        <!-- Kartu Aturan Seri (Tie-Breaker) -->
+        <div class="mt-4 p-4 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-start gap-3">
+          <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 mt-0.5">
+            <i data-lucide="scale" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h4 class="font-bold text-emerald-950 text-sm">Aturan Nilai Seri (Tie-Breaker Otomatis)</h4>
+            <p class="text-xs text-emerald-800 mt-1 leading-relaxed">
+              Jika terdapat dua atau lebih tim dengan <strong>Total Poin Akhir</strong> yang persis sama, sistem secara otomatis menentukan peringkat lebih tinggi berdasarkan:
+              <strong>(1) Total Poin Kedisiplinan &amp; Adab (H1 + H2) tertinggi</strong> → jika masih seri, <strong>(2) Total Penalti paling sedikit</strong> → jika masih seri, <strong>(3) Urutan Kode Tim</strong>.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tabel Referensi Sumber Poin -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-100 flex items-center gap-2">
+          <i data-lucide="clipboard-list" class="w-5 h-5 text-indigo-600"></i>
+          <h3 class="font-bold text-slate-800 text-base">Tabel Referensi Sumber Poin LDK SMAKDA 2026</h3>
+        </div>
+        <div class="overflow-x-auto custom-scroll">
+          <table class="w-full text-left border-collapse min-w-[720px]">
+            <thead>
+              <tr class="bg-slate-50 text-slate-600 text-xs uppercase tracking-wider border-b border-slate-200">
+                <th class="py-3 px-4 font-bold">Sumber Poin</th>
+                <th class="py-3 px-4 font-bold w-44">Rentang Poin</th>
+                <th class="py-3 px-4 font-bold w-40">Penilai</th>
+                <th class="py-3 px-4 font-bold">Kriteria Penilaian</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 text-sm">
+              <tr class="hover:bg-slate-50/70">
+                <td class="py-3 px-4 font-bold text-slate-800">Kedisiplinan &amp; Adab</td>
+                <td class="py-3 px-4"><span class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 font-bold text-xs">+10 s.d. +30 / hari</span></td>
+                <td class="py-3 px-4 text-slate-600 font-medium">LO Tim</td>
+                <td class="py-3 px-4 text-slate-600">Tepat waktu (&lt;07.00), tertib materi, rapi ISHOMA, aktif Operasi Semut.</td>
+              </tr>
+              <tr class="hover:bg-slate-50/70">
+                <td class="py-3 px-4 font-bold text-slate-800">Yel-Yel Komando</td>
+                <td class="py-3 px-4"><span class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-800 font-bold text-xs">+50 s.d. +100</span></td>
+                <td class="py-3 px-4 text-slate-600 font-medium">Seksi Acara</td>
+                <td class="py-3 px-4 text-slate-600">Kekompakan suara, lirik positif &amp; tegas, tanpa joget.</td>
+              </tr>
+              <tr class="hover:bg-slate-50/70">
+                <td class="py-3 px-4 font-bold text-slate-800">Keaktifan Materi H1</td>
+                <td class="py-3 px-4"><span class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-800 font-bold text-xs">+20 / aksi (maks. 100)</span></td>
+                <td class="py-3 px-4 text-slate-600 font-medium">Pemateri / MC</td>
+                <td class="py-3 px-4 text-slate-600">Bertanya, menjawab, Role-Play Kepemimpinan, Mic Drop Challenge.</td>
+              </tr>
+              <tr class="hover:bg-slate-50/70">
+                <td class="py-3 px-4 font-bold text-slate-800">SMAKDA Event Pitching</td>
+                <td class="py-3 px-4"><span class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-800 font-bold text-xs">+50 s.d. +150</span></td>
+                <td class="py-3 px-4 text-slate-600 font-medium">Pak Lathief / Juri</td>
+                <td class="py-3 px-4 text-slate-600">Proposal 1 halaman, logika anggaran, presentasi (ACC = +50).</td>
+              </tr>
+              <tr class="hover:bg-slate-50/70">
+                <td class="py-3 px-4 font-bold text-slate-800">Outbond Lapangan (4 Pos)</td>
+                <td class="py-3 px-4"><span class="px-2.5 py-1 rounded-lg bg-sky-50 text-sky-800 font-bold text-xs">+50 s.d. +100 / pos</span></td>
+                <td class="py-3 px-4 text-slate-600 font-medium">Penjaga Pos</td>
+                <td class="py-3 px-4 text-slate-600">Labirin Komando, Tali Cup, Pipa Estafet, Jejak Langkah.</td>
+              </tr>
+              <tr class="hover:bg-slate-50/70">
+                <td class="py-3 px-4 font-bold text-slate-800">Wide Game Teduh (4 Pos)</td>
+                <td class="py-3 px-4"><span class="px-2.5 py-1 rounded-lg bg-violet-50 text-violet-800 font-bold text-xs">+50 s.d. +100 / pos</span></td>
+                <td class="py-3 px-4 text-slate-600 font-medium">Penjaga Pos</td>
+                <td class="py-3 px-4 text-slate-600">Negosiasi Dispen, Estafet Pesan, Sidang Konflik, Menara Strategi.</td>
+              </tr>
+              <tr class="hover:bg-rose-50/40">
+                <td class="py-3 px-4 font-bold text-rose-700">Penalti Pelanggaran</td>
+                <td class="py-3 px-4"><span class="px-2.5 py-1 rounded-lg bg-rose-100 text-rose-800 font-bold text-xs">-10 s.d. -25 / kasus</span></td>
+                <td class="py-3 px-4 text-slate-600 font-medium">LO &amp; Panitia</td>
+                <td class="py-3 px-4 text-slate-600">Terlambat &gt;5 menit, ribut, buang sampah sembarangan, langgar aturan.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== FOOTER ==================== -->
+  <footer class="projector-hide border-t border-slate-200 bg-white py-4 mt-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <span>© 2026 Seksi Acara LDK OSIS SMKN 2 Purbalingga (SMAKDA)</span>
+      <span>Sinkronisasi Real-Time Aktif • Semua perubahan tersimpan otomatis</span>
+    </div>
+  </footer>
+
+  <!-- ==================== MODAL KONFIRMASI (CUSTOM, TANPA ALERT/CONFIRM) ==================== -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200">
+      <div class="flex items-start gap-3">
+        <div id="modalIconWrap" class="w-10 h-10 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+          <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h3 id="modalTitle" class="text-base font-extrabold text-slate-900">Konfirmasi</h3>
+          <p id="modalMessage" class="text-sm text-slate-600 mt-1 leading-relaxed">Apakah Anda yakin?</p>
+        </div>
+      </div>
+      <div class="mt-6 flex items-center justify-end gap-2">
+        <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition cursor-pointer">
+          Batal
+        </button>
+        <button id="modalConfirmBtn" type="button" class="px-4 py-2 rounded-xl text-sm font-bold text-white bg-rose-600 hover:bg-rose-700 shadow-sm transition cursor-pointer">
+          Ya, Lanjutkan
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST NOTIFIKASI ==================== -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ==================== SCRIPT APLIKASI & FIREBASE ==================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore,
+      collection,
+      doc,
+      setDoc,
+      updateDoc,
+      deleteDoc,
+      onSnapshot
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // =========================================================================
+    // 1. DATA AWAL 8 TIM (SESUAI EXCEL REKAP POIN OTOMATIS LDK SMAKDA 2026)
+    // =========================================================================
+    const DEFAULT_TEAMS = [
+      { code: "T-01", name: "Tim 1", category: "Putra", lo: "Tim 1" },
+      { code: "T-02", name: "Tim 2", category: "Putra", lo: "Tim 2" },
+      { code: "T-03", name: "Tim 3", category: "Putra", lo: "Tim 3" },
+      { code: "T-04", name: "Tim 4", category: "Putri", lo: "Tim 4" },
+      { code: "T-05", name: "Tim 5", category: "Putri", lo: "Tim 5" },
+      { code: "T-06", name: "Tim 6", category: "Putri", lo: "Tim 6" },
+      { code: "T-07", name: "Tim 7", category: "Putri", lo: "Tim 7" },
+      { code: "T-08", name: "Tim 8", category: "Putri", lo: "Tim 8" },
+    ].map((t) => createEmptyTeamObject(t.code, t.name, t.category, t.lo));
+
+    function createEmptyTeamObject(code, name, category = "Putra", lo = "") {
+      return {
+        code,
+        name,
+        category,
+        lo,
+        // Hari 1
+        h1_disiplin: 0,
+        h1_yelyel: 0,
+        h1_kepemimpinan: 0,
+        h1_public_speaking: 0,
+        h1_pitching: 0,
+        h1_penalti: 0,
+        // Hari 2
+        h2_disiplin: 0,
+        h2_ob1: 0,
+        h2_ob2: 0,
+        h2_ob3: 0,
+        h2_ob4: 0,
+        h2_wg1: 0,
+        h2_wg2: 0,
+        h2_wg3: 0,
+        h2_wg4: 0,
+        h2_penalti: 0,
+        updatedAt: Date.now()
+      };
+    }
+
+    // =========================================================================
+    // 2. STATE GLOBAL & VARIABEL FIREBASE
+    // =========================================================================
+    let teams = [];
+    let activeTab = "klasemen";
+    let chartInstance = null;
+    let db = null;
+    let auth = null;
+    let currentUser = null;
+    let teamsColRef = null;
+    let isFirebaseReady = false;
+    let pendingModalAction = null;
+
+    // Debounce map agar input tidak lompat kursor saat mengetik & real-time sync
+    const debounceTimers = new Map();
+    let focusedInputId = null;
+
+    // =========================================================================
+    // 3. INISIALISASI FIREBASE FIRESTORE (REALTIME SYNC)
+    // =========================================================================
+    async function initFirebase() {
+      const appId = typeof __app_id !== "undefined" ? __app_id : "ldk-smakda-2026";
+
+      if (typeof __firebase_config === "undefined" || !__firebase_config) {
+        // Fallback aman jika dibuka di luar environment Firebase
+        teams = structuredClone(DEFAULT_TEAMS);
+        setSyncStatus("local", "Mode Lokal (Preview)");
+        renderAll();
+        return;
+      }
+
+      try {
+        setSyncStatus("loading", "Menghubungkan Live Sync...");
+        const firebaseConfig = typeof __firebase_config === "string"
+          ? JSON.parse(__firebase_config)
+          : __firebase_config;
+
+        const app = initializeApp(firebaseConfig);
+        db = getFirestore(app);
+        auth = getAuth(app);
+
+        // RULE 3: Auth SEBELUM query Firestore
+        if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
+          const cred = await signInWithCustomToken(auth, __initial_auth_token);
+          currentUser = cred.user;
+        } else {
+          const cred = await signInAnonymously(auth);
+          currentUser = cred.user;
+        }
+
+        if (!currentUser) {
+          throw new Error("Autentikasi gagal.");
+        }
+
+        // RULE 1: Strict Path public/data agar semua perangkat panitia sinkron real-time
+        teamsColRef = collection(db, "artifacts", appId, "public", "data", "ldk_teams");
+        isFirebaseReady = true;
+
+        // RULE 2: Query sederhana tanpa orderBy/where majemuk + wajib error callback
+        onSnapshot(
+          teamsColRef,
+          async (snapshot) => {
+            if (snapshot.empty) {
+              // Seed 8 tim awal dengan ID deterministik (T-01..T-08) agar tidak duplikat
+              setSyncStatus("saving", "Menyiapkan 8 Tim Awal...");
+              await Promise.all(
+                DEFAULT_TEAMS.map((team) => setDoc(doc(teamsColRef, team.code), team))
+              );
+              return;
+            }
+
+            const fetched = [];
+            snapshot.forEach((docSnap) => {
+              const data = docSnap.data();
+              fetched.push({
+                ...createEmptyTeamObject(docSnap.id, data.name || docSnap.id, data.category || "Putra", data.lo || ""),
+                ...data,
+                code: data.code || docSnap.id
+              });
+            });
+
+            // Urutkan default berdasarkan kode untuk tampilan input
+            fetched.sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true }));
+            teams = fetched;
+
+            setSyncStatus("live", "Tersimpan Otomatis / Live Sync");
+            renderAll();
+          },
+          (error) => {
+            console.error("Firestore onSnapshot error:", error);
+            setSyncStatus("error", "Gangguan Sinkronisasi");
+            showToast("Gagal menyinkronkan data real-time.", "error");
+          }
+        );
+      } catch (err) {
+        console.error("Firebase init error:", err);
+        teams = structuredClone(DEFAULT_TEAMS);
+        setSyncStatus("local", "Mode Lokal (Offline)");
+        renderAll();
+      }
+    }
+
+    function setSyncStatus(state, text) {
+      const dot = document.getElementById("syncDot");
+      const label = document.getElementById("syncText");
+      if (!dot || !label) return;
+
+      label.textContent = text;
+      dot.className = "w-2.5 h-2.5 rounded-full";
+
+      if (state === "live") {
+        dot.classList.add("bg-emerald-400");
+      } else if (state === "saving" || state === "loading") {
+        dot.classList.add("bg-amber-400", "animate-pulse");
+      } else if (state === "error") {
+        dot.classList.add("bg-rose-500");
+      } else {
+        dot.classList.add("bg-sky-400");
+      }
+    }
+
+    // =========================================================================
+    // 4. KALKULASI RUMUS & ATURAN TIE-BREAKER (PERSIS EXCEL)
+    // =========================================================================
+    function num(val) {
+      const n = parseInt(val, 10);
+      return Number.isNaN(n) || n < 0 ? 0 : n;
+    }
+
+    function computeTeamMetrics(t) {
+      const subH1 =
+        num(t.h1_disiplin) +
+        num(t.h1_yelyel) +
+        num(t.h1_kepemimpinan) +
+        num(t.h1_public_speaking) +
+        num(t.h1_pitching) -
+        num(t.h1_penalti);
+
+      const subH2 =
+        num(t.h2_disiplin) +
+        num(t.h2_ob1) +
+        num(t.h2_ob2) +
+        num(t.h2_ob3) +
+        num(t.h2_ob4) +
+        num(t.h2_wg1) +
+        num(t.h2_wg2) +
+        num(t.h2_wg3) +
+        num(t.h2_wg4) -
+        num(t.h2_penalti);
+
+      const totalDisiplin = num(t.h1_disiplin) + num(t.h2_disiplin);
+      const totalPenalti = num(t.h1_penalti) + num(t.h2_penalti);
+      const totalAkhir = subH1 + subH2;
+
+      return {
+        ...t,
+        subH1,
+        subH2,
+        totalDisiplin,
+        totalPenalti,
+        totalAkhir
+      };
+    }
+
+    function getRankedTeams() {
+      const enriched = teams.map(computeTeamMetrics);
+      // Aturan Tie-Breaker:
+      // 1. Total Poin Akhir tertinggi
+      // 2. Total Disiplin (H1 + H2) tertinggi
+      // 3. Total Penalti paling sedikit
+      // 4. Urutan Kode Tim
+      enriched.sort((a, b) => {
+        if (b.totalAkhir !== a.totalAkhir) return b.totalAkhir - a.totalAkhir;
+        if (b.totalDisiplin !== a.totalDisiplin) return b.totalDisiplin - a.totalDisiplin;
+        if (a.totalPenalti !== b.totalPenalti) return a.totalPenalti - b.totalPenalti;
+        return a.code.localeCompare(b.code, undefined, { numeric: true });
+      });
+
+      return enriched.map((t, idx) => ({ ...t, rank: idx + 1 }));
+    }
+
+    // =========================================================================
+    // 5. UPDATE DATA DENGAN DEBOUNCE CERDAS (ANTI-LOMPAT KURSOR)
+    // =========================================================================
+    function handleFieldChange(code, field, rawValue, isNumeric = true) {
+      const teamIndex = teams.findIndex((t) => t.code === code);
+      if (teamIndex === -1) return;
+
+      const cleanVal = isNumeric ? num(rawValue) : String(rawValue);
+      teams[teamIndex][field] = cleanVal;
+      teams[teamIndex].updatedAt = Date.now();
+
+      // Update tampilan subtotal baris & klasemen secara instan tanpa merusak fokus input
+      updateRowSubtotalsOnly(code);
+      renderLeaderboardAndPodium();
+      renderChart();
+
+      // Debounce simpan ke Firestore (400ms)
+      const timerKey = `${code}:${field}`;
+      if (debounceTimers.has(timerKey)) {
+        clearTimeout(debounceTimers.get(timerKey));
+      }
+
+      if (isFirebaseReady && currentUser) {
+        setSyncStatus("saving", "Menyimpan...");
+        const timer = setTimeout(async () => {
+          try {
+            await updateDoc(doc(teamsColRef, code), {
+              [field]: cleanVal,
+              updatedAt: Date.now()
+            });
+            setSyncStatus("live", "Tersimpan Otomatis / Live Sync");
+          } catch (err) {
+            console.error("Update error:", err);
+            setSyncStatus("error", "Gagal Menyimpan");
+            showToast("Gagal menyimpan perubahan ke server.", "error");
+          }
+          debounceTimers.delete(timerKey);
+        }, 400);
+        debounceTimers.set(timerKey, timer);
+      }
+    }
+
+    function updateRowSubtotalsOnly(code) {
+      const t = teams.find((item) => item.code === code);
+      if (!t) return;
+      const m = computeTeamMetrics(t);
+
+      const elSub1 = document.getElementById(`sub1-${code}`);
+      if (elSub1) elSub1.textContent = m.subH1;
+
+      const elSub2 = document.getElementById(`sub2-${code}`);
+      if (elSub2) elSub2.textContent = m.subH2;
+
+      // Sinkronkan juga tampilan identitas di Tab Hari 2 secara langsung
+      const h2Name = document.getElementById(`h2-name-${code}`);
+      if (h2Name) h2Name.textContent = t.name;
+
+      const h2Cat = document.getElementById(`h2-cat-${code}`);
+      if (h2Cat) {
+        h2Cat.textContent = t.category;
+        h2Cat.className = t.category === "Putra"
+          ? "inline-flex px-2 py-0.5 rounded-full text-[11px] font-bold bg-blue-100 text-blue-700"
+          : "inline-flex px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700";
+      }
+    }
+
+    // =========================================================================
+    // 6. RENDER UI (KLASEMEN, PODIUM, CHART, TABEL INPUT H1 & H2)
+    // =========================================================================
+    function renderAll() {
+      renderLeaderboardAndPodium();
+      renderChart();
+      renderHari1Table();
+      renderHari2Table();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderLeaderboardAndPodium() {
+      const ranked = getRankedTeams();
+      const maxScore = ranked.length > 0 ? Math.max(...ranked.map((t) => t.totalAkhir), 0) : 0;
+
+      // 1. Update Podium Top 3
+      [1, 2, 3].forEach((pos) => {
+        const team = ranked[pos - 1];
+        const nameEl = document.getElementById(`p${pos}-name`);
+        const metaEl = document.getElementById(`p${pos}-meta`);
+        const scoreEl = document.getElementById(`p${pos}-score`);
+
+        if (!team || maxScore <= 0) {
+          nameEl.textContent = "Menunggu Input Poin";
+          metaEl.textContent = "Belum ada skor masuk";
+          scoreEl.textContent = "Total: 0 Poin";
+        } else {
+          nameEl.textContent = team.name;
+          metaEl.textContent = `${team.code} • ${team.category} • LO: ${team.lo || "-"}`;
+          scoreEl.textContent = `${team.totalAkhir} Poin`;
+        }
+      });
+
+      // 2. Update Tabel Klasemen
+      const tbody = document.getElementById("leaderboardBody");
+      const tfoot = document.getElementById("leaderboardFoot");
+      if (!tbody || !tfoot) return;
+
+      if (ranked.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="10" class="py-8 text-center text-slate-400">Belum ada tim terdaftar.</td></tr>`;
+        tfoot.innerHTML = "";
+        return;
+      }
+
+      tbody.innerHTML = ranked.map((t) => {
+        let rankBadge = `<span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-slate-100 text-slate-700 font-bold text-xs">${t.rank}</span>`;
+        let rowBg = "hover:bg-slate-50/80";
+
+        if (maxScore > 0) {
+          if (t.rank === 1) {
+            rankBadge = `<span class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-amber-100 text-amber-800 font-black text-sm shadow-sm">🥇</span>`;
+            rowBg = "bg-amber-50/40 hover:bg-amber-50/70";
+          } else if (t.rank === 2) {
+            rankBadge = `<span class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-slate-200 text-slate-700 font-black text-sm shadow-sm">🥈</span>`;
+            rowBg = "bg-slate-50/60 hover:bg-slate-100/70";
+          } else if (t.rank === 3) {
+            rankBadge = `<span class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-orange-100 text-orange-800 font-black text-sm shadow-sm">🥉</span>`;
+            rowBg = "bg-orange-50/30 hover:bg-orange-50/60";
+          }
+        }
+
+        const catBadge = t.category === "Putra"
+          ? `<span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-100 text-blue-700">Putra</span>`
+          : `<span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-700">Putri</span>`;
+
+        const progressPct = maxScore > 0 ? Math.max(0, Math.min(100, Math.round((t.totalAkhir / maxScore) * 100))) : 0;
+
+        return `
+          <tr class="${rowBg} transition-colors">
+            <td class="py-3 px-4 text-center">${rankBadge}</td>
+            <td class="py-3 px-3 font-mono text-xs font-bold text-slate-500">${escapeHtml(t.code)}</td>
+            <td class="py-3 px-3 font-bold text-slate-900">${escapeHtml(t.name)}</td>
+            <td class="py-3 px-3 text-center">${catBadge}</td>
+            <td class="py-3 px-3 text-slate-600 font-medium">${escapeHtml(t.lo || "-")}</td>
+            <td class="py-3 px-3 text-right font-semibold text-slate-700">${t.subH1}</td>
+            <td class="py-3 px-3 text-right font-semibold text-slate-700">${t.subH2}</td>
+            <td class="py-3 px-3 text-right font-semibold text-amber-700">${t.totalDisiplin}</td>
+            <td class="py-3 px-3 text-right font-bold text-rose-600">${t.totalPenalti > 0 ? "-" + t.totalPenalti : "0"}</td>
+            <td class="py-3 px-4 text-right">
+              <div class="flex flex-col items-end gap-1">
+                <span class="font-black text-base text-indigo-900">${t.totalAkhir}</span>
+                <div class="w-28 h-2 bg-slate-100 rounded-full overflow-hidden">
+                  <div class="h-full bg-gradient-to-r from-indigo-500 to-blue-500 rounded-full transition-all duration-500" style="width: ${progressPct}%"></div>
+                </div>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join("");
+
+      // 3. Baris RATA-RATA SELURUH TIM
+      const count = ranked.length;
+      const avgH1 = (ranked.reduce((s, t) => s + t.subH1, 0) / count).toFixed(1);
+      const avgH2 = (ranked.reduce((s, t) => s + t.subH2, 0) / count).toFixed(1);
+      const avgDis = (ranked.reduce((s, t) => s + t.totalDisiplin, 0) / count).toFixed(1);
+      const avgPen = (ranked.reduce((s, t) => s + t.totalPenalti, 0) / count).toFixed(1);
+      const avgTot = (ranked.reduce((s, t) => s + t.totalAkhir, 0) / count).toFixed(1);
+
+      tfoot.innerHTML = `
+        <tr>
+          <td colspan="5" class="py-3.5 px-4 text-left uppercase tracking-wider text-xs font-extrabold">
+            RATA-RATA SELURUH TIM (${count} Tim)
+          </td>
+          <td class="py-3.5 px-3 text-right">${avgH1}</td>
+          <td class="py-3.5 px-3 text-right">${avgH2}</td>
+          <td class="py-3.5 px-3 text-right text-amber-800">${avgDis}</td>
+          <td class="py-3.5 px-3 text-right text-rose-700">${avgPen}</td>
+          <td class="py-3.5 px-4 text-right text-indigo-900 font-black text-base">${avgTot}</td>
+        </tr>
+      `;
+    }
+
+    function renderChart() {
+      const canvas = document.getElementById("scoreChart");
+      if (!canvas) return;
+
+      const ranked = getRankedTeams();
+      const labels = ranked.map((t) => `${t.name} (${t.code})`);
+      const data = ranked.map((t) => t.totalAkhir);
+      const bgColors = ranked.map((t, i) => {
+        if (t.totalAkhir > 0 && i === 0) return "rgba(245, 158, 11, 0.85)";
+        if (t.totalAkhir > 0 && i === 1) return "rgba(100, 116, 139, 0.8)";
+        if (t.totalAkhir > 0 && i === 2) return "rgba(234, 88, 12, 0.8)";
+        return t.category === "Putra" ? "rgba(59, 130, 246, 0.78)" : "rgba(244, 63, 94, 0.75)";
+      });
+
+      if (chartInstance) {
+        chartInstance.data.labels = labels;
+        chartInstance.data.datasets[0].data = data;
+        chartInstance.data.datasets[0].backgroundColor = bgColors;
+        chartInstance.update("none");
+        return;
+      }
+
+      chartInstance = new Chart(canvas, {
+        type: "bar",
+        data: {
+          labels,
+          datasets: [{
+            label: "Total Poin Akhir",
+            data,
+            backgroundColor: bgColors,
+            borderRadius: 10,
+            maxBarThickness: 48
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: "#0f172a",
+              padding: 10,
+              cornerRadius: 10,
+              callbacks: {
+                label: (ctx) => ` Total Poin: ${ctx.parsed.y} Poin`
+              }
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              grid: { color: "#f1f5f9" },
+              ticks: { font: { family: "Inter", weight: "600" }, color: "#64748b" }
+            },
+            x: {
+              grid: { display: false },
+              ticks: { font: { family: "Inter", weight: "600" }, color: "#334155" }
+            }
+          }
+        }
+      });
+    }
+
+    function renderHari1Table() {
+      const tbody = document.getElementById("hari1Body");
+      if (!tbody) return;
+
+      // Jangan re-render penuh jika pengguna sedang mengetik di dalam tabel Hari 1
+      if (focusedInputId && focusedInputId.startsWith("inp-h1-")) {
+        return;
+      }
+
+      tbody.innerHTML = teams.map((t) => {
+        const m = computeTeamMetrics(t);
+        return `
+          <tr class="hover:bg-slate-50/80 transition-colors">
+            <td class="py-2.5 px-3 font-mono text-xs font-bold text-slate-500">${escapeHtml(t.code)}</td>
+            <td class="py-2.5 px-2">
+              <input id="inp-h1-${t.code}-name" type="text" value="${escapeAttr(t.name)}"
+                onfocus="setFocused(this.id)" onblur="clearFocused()"
+                oninput="window.onFieldInput('${t.code}', 'name', this.value, false)"
+                class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none text-sm font-semibold text-slate-800" />
+            </td>
+            <td class="py-2.5 px-2">
+              <select id="inp-h1-${t.code}-category"
+                onchange="window.onFieldInput('${t.code}', 'category', this.value, false)"
+                class="w-full px-2 py-1.5 rounded-lg border border-slate-200 focus:border-indigo-500 outline-none text-xs font-bold ${t.category === 'Putra' ? 'bg-blue-50 text-blue-700' : 'bg-rose-50 text-rose-700'}">
+                <option value="Putra" ${t.category === "Putra" ? "selected" : ""}>Putra</option>
+                <option value="Putri" ${t.category === "Putri" ? "selected" : ""}>Putri</option>
+              </select>
+            </td>
+            <td class="py-2.5 px-2">
+              <input id="inp-h1-${t.code}-lo" type="text" value="${escapeAttr(t.lo)}"
+                onfocus="setFocused(this.id)" onblur="clearFocused()"
+                oninput="window.onFieldInput('${t.code}', 'lo', this.value, false)"
+                class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none text-sm text-slate-700" />
+            </td>
+            ${renderNumCell("h1", t.code, "h1_disiplin", t.h1_disiplin, "bg-amber-50/40 focus:border-amber-500")}
+            ${renderNumCell("h1", t.code, "h1_yelyel", t.h1_yelyel, "bg-indigo-50/30 focus:border-indigo-500")}
+            ${renderNumCell("h1", t.code, "h1_kepemimpinan", t.h1_kepemimpinan, "bg-indigo-50/30 focus:border-indigo-500")}
+            ${renderNumCell("h1", t.code, "h1_public_speaking", t.h1_public_speaking, "bg-indigo-50/30 focus:border-indigo-500")}
+            ${renderNumCell("h1", t.code, "h1_pitching", t.h1_pitching, "bg-blue-50/30 focus:border-blue-500")}
+            ${renderNumCell("h1", t.code, "h1_penalti", t.h1_penalti, "bg-rose-50/70 text-rose-700 border-rose-200 focus:border-rose-500")}
+            <td class="py-2.5 px-3 text-right font-extrabold text-emerald-800 bg-emerald-50/50">
+              <span id="sub1-${t.code}">${m.subH1}</span>
+            </td>
+            <td class="py-2.5 px-2 text-center">
+              <button type="button" onclick="window.openDeleteModal('${t.code}', '${escapeAttr(t.name)}')" title="Hapus Tim"
+                class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function renderHari2Table() {
+      const tbody = document.getElementById("hari2Body");
+      if (!tbody) return;
+
+      if (focusedInputId && focusedInputId.startsWith("inp-h2-")) {
+        return;
+      }
+
+      tbody.innerHTML = teams.map((t) => {
+        const m = computeTeamMetrics(t);
+        const catClass = t.category === "Putra"
+          ? "inline-flex px-2 py-0.5 rounded-full text-[11px] font-bold bg-blue-100 text-blue-700"
+          : "inline-flex px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700";
+
+        return `
+          <tr class="hover:bg-slate-50/80 transition-colors">
+            <td class="py-2.5 px-3 font-mono text-xs font-bold text-slate-500">${escapeHtml(t.code)}</td>
+            <td class="py-2.5 px-3 font-bold text-slate-800 truncate max-w-[140px]">
+              <span id="h2-name-${t.code}">${escapeHtml(t.name)}</span>
+            </td>
+            <td class="py-2.5 px-2 text-center">
+              <span id="h2-cat-${t.code}" class="${catClass}">${escapeHtml(t.category)}</span>
+            </td>
+            ${renderNumCell("h2", t.code, "h2_disiplin", t.h2_disiplin, "bg-amber-50/40 focus:border-amber-500")}
+            ${renderNumCell("h2", t.code, "h2_ob1", t.h2_ob1, "bg-sky-50/30 focus:border-sky-500")}
+            ${renderNumCell("h2", t.code, "h2_ob2", t.h2_ob2, "bg-sky-50/30 focus:border-sky-500")}
+            ${renderNumCell("h2", t.code, "h2_ob3", t.h2_ob3, "bg-sky-50/30 focus:border-sky-500")}
+            ${renderNumCell("h2", t.code, "h2_ob4", t.h2_ob4, "bg-sky-50/30 focus:border-sky-500")}
+            ${renderNumCell("h2", t.code, "h2_wg1", t.h2_wg1, "bg-violet-50/30 focus:border-violet-500")}
+            ${renderNumCell("h2", t.code, "h2_wg2", t.h2_wg2, "bg-violet-50/30 focus:border-violet-500")}
+            ${renderNumCell("h2", t.code, "h2_wg3", t.h2_wg3, "bg-violet-50/30 focus:border-violet-500")}
+            ${renderNumCell("h2", t.code, "h2_wg4", t.h2_wg4, "bg-violet-50/30 focus:border-violet-500")}
+            ${renderNumCell("h2", t.code, "h2_penalti", t.h2_penalti, "bg-rose-50/70 text-rose-700 border-rose-200 focus:border-rose-500")}
+            <td class="py-2.5 px-3 text-right font-extrabold text-emerald-800 bg-emerald-50/50">
+              <span id="sub2-${t.code}">${m.subH2}</span>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function renderNumCell(prefix, code, field, value, extraClass = "") {
+      return `
+        <td class="py-2 px-1.5 text-center">
+          <input id="inp-${prefix}-${code}-${field}" type="number" min="0" step="1" value="${num(value)}"
+            onfocus="setFocused(this.id); this.select();" onblur="clearFocused()"
+            oninput="window.onFieldInput('${code}', '${field}', this.value, true)"
+            class="w-16 sm:w-20 text-center px-2 py-1.5 rounded-lg border border-slate-200 outline-none focus:ring-2 focus:ring-indigo-100 text-sm font-bold text-slate-800 ${extraClass}" />
+        </td>
+      `;
+    }
+
+    // =========================================================================
+    // 7. FITUR TAMBAH TIM, HAPUS TIM, RESET POIN, EXPORT CSV, CONFETTI, PROYEKTOR
+    // =========================================================================
+    async function addNewTeam() {
+      const existingNums = teams.map((t) => parseInt(t.code.replace(/\D/g, ""), 10) || 0);
+      const nextNum = existingNums.length > 0 ? Math.max(...existingNums) + 1 : 1;
+      const code = `T-${String(nextNum).padStart(2, "0")}`;
+      const newTeam = createEmptyTeamObject(code, `Tim ${nextNum}`, "Putra", `Tim ${nextNum}`);
+
+      if (isFirebaseReady && currentUser) {
+        try {
+          setSyncStatus("saving", "Menambah Tim...");
+          await setDoc(doc(teamsColRef, code), newTeam);
+          showToast(`Tim baru (${code}) berhasil ditambahkan.`, "success");
+        } catch (err) {
+          console.error(err);
+          showToast("Gagal menambahkan tim baru.", "error");
+        }
+      } else {
+        teams.push(newTeam);
+        renderAll();
+        showToast(`Tim baru (${code}) ditambahkan (Mode Lokal).`, "success");
+      }
+    }
+
+    function openDeleteModal(code, name) {
+      showModal(
+        "Hapus Tim?",
+        `Anda yakin ingin menghapus "${name}" (${code})? Seluruh data poin tim ini akan hilang permanen.`,
+        async () => {
+          if (isFirebaseReady && currentUser) {
+            try {
+              setSyncStatus("saving", "Menghapus...");
+              await deleteDoc(doc(teamsColRef, code));
+              showToast(`Tim ${name} (${code}) dihapus.`, "success");
+            } catch (err) {
+              console.error(err);
+              showToast("Gagal menghapus tim.", "error");
+            }
+          } else {
+            teams = teams.filter((t) => t.code !== code);
+            renderAll();
+            showToast(`Tim ${name} (${code}) dihapus.`, "success");
+          }
+        }
+      );
+    }
+
+    function openResetModal() {
+      showModal(
+        "Reset Semua Poin?",
+        "Seluruh nilai Hari 1, Hari 2, dan Penalti untuk semua tim akan dikembalikan ke 0. Nama Tim, Kategori, dan Nama LO tetap dipertahankan.",
+        async () => {
+          const resetFields = {
+            h1_disiplin: 0, h1_yelyel: 0, h1_kepemimpinan: 0, h1_public_speaking: 0, h1_pitching: 0, h1_penalti: 0,
+            h2_disiplin: 0, h2_ob1: 0, h2_ob2: 0, h2_ob3: 0, h2_ob4: 0,
+            h2_wg1: 0, h2_wg2: 0, h2_wg3: 0, h2_wg4: 0, h2_penalti: 0,
+            updatedAt: Date.now()
+          };
+
+          if (isFirebaseReady && currentUser) {
+            try {
+              setSyncStatus("saving", "Mereset Poin...");
+              await Promise.all(teams.map((t) => updateDoc(doc(teamsColRef, t.code), resetFields)));
+              showToast("Semua poin berhasil direset ke 0.", "success");
+            } catch (err) {
+              console.error(err);
+              showToast("Gagal mereset poin.", "error");
+            }
+          } else {
+            teams = teams.map((t) => ({ ...t, ...resetFields }));
+            renderAll();
+            showToast("Semua poin berhasil direset ke 0.", "success");
+          }
+        }
+      );
+    }
+
+    function exportToCSV() {
+      const ranked = getRankedTeams();
+      const headers = [
+        "Peringkat", "Kode", "Nama Tim", "Kategori", "Nama LO",
+        "Disiplin H1", "Yel-Yel", "Kepemimpinan", "Public Speaking", "Event Pitching", "Penalti H1", "Subtotal H1",
+        "Disiplin H2", "OB1 Labirin", "OB2 Tali Cup", "OB3 Pipa Est", "OB4 Jejak",
+        "WG1 Dispen", "WG2 Pesan", "WG3 Konflik", "WG4 Menara", "Penalti H2", "Subtotal H2",
+        "Total Disiplin", "Total Penalti", "TOTAL POIN AKHIR"
+      ];
+
+      const rows = ranked.map((t) => [
+        t.rank, t.code, `"${String(t.name).replace(/"/g, '""')}"`, t.category, `"${String(t.lo || "").replace(/"/g, '""')}"`,
+        t.h1_disiplin, t.h1_yelyel, t.h1_kepemimpinan, t.h1_public_speaking, t.h1_pitching, t.h1_penalti, t.subH1,
+        t.h2_disiplin, t.h2_ob1, t.h2_ob2, t.h2_ob3, t.h2_ob4,
+        t.h2_wg1, t.h2_wg2, t.h2_wg3, t.h2_wg4, t.h2_penalti, t.subH2,
+        t.totalDisiplin, t.totalPenalti, t.totalAkhir
+      ]);
+
+      const csvContent = "\uFEFF" + [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "Rekap_Poin_LDK_SMKN2_Purbalingga_2026.csv";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast("File CSV cadangan berhasil diunduh!", "success");
+    }
+
+    function celebrateAwarding() {
+      if (typeof confetti !== "function") return;
+      const duration = 2200;
+      const end = Date.now() + duration;
+
+      (function frame() {
+        confetti({
+          particleCount: 5,
+          angle: 60,
+          spread: 55,
+          origin: { x: 0, y: 0.7 },
+          colors: ["#f59e0b", "#4f46e5", "#10b981", "#f43f5e"]
+        });
+        confetti({
+          particleCount: 5,
+          angle: 120,
+          spread: 55,
+          origin: { x: 1, y: 0.7 },
+          colors: ["#f59e0b", "#4f46e5", "#10b981", "#f43f5e"]
+        });
+        if (Date.now() < end) requestAnimationFrame(frame);
+      })();
+
+      showToast("Selamat kepada para pemenang LDK SMAKDA 2026! 🎉", "success");
+    }
+
+    function toggleProjectorMode() {
+      const isProjector = document.body.classList.toggle("projector-mode");
+      const btnText = document.getElementById("projectorBtnText");
+      if (btnText) btnText.textContent = isProjector ? "Keluar Proyektor" : "Mode Proyektor";
+      if (isProjector) {
+        switchTab("klasemen");
+      }
+    }
+
+    // =========================================================================
+    // 8. NAVIGASI TAB, MODAL & TOAST HELPERS
+    // =========================================================================
+    function switchTab(tabName) {
+      activeTab = tabName;
+      document.querySelectorAll(".tab-panel").forEach((el) => el.classList.add("hidden"));
+      const target = document.getElementById(`panel-${tabName}`);
+      if (target) target.classList.remove("hidden");
+
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        btn.classList.remove("bg-indigo-600", "text-white", "shadow-sm");
+        btn.classList.add("text-slate-600", "hover:bg-slate-100");
+      });
+
+      const activeBtn = document.getElementById(`tab-${tabName}`);
+      if (activeBtn) {
+        activeBtn.classList.remove("text-slate-600", "hover:bg-slate-100");
+        activeBtn.classList.add("bg-indigo-600", "text-white", "shadow-sm");
+      }
+
+      if (tabName === "klasemen" && chartInstance) {
+        setTimeout(() => chartInstance.resize(), 50);
+      }
+    }
+
+    function showModal(title, message, onConfirm) {
+      document.getElementById("modalTitle").textContent = title;
+      document.getElementById("modalMessage").textContent = message;
+      pendingModalAction = onConfirm;
+      const modal = document.getElementById("confirmModal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function closeModal() {
+      const modal = document.getElementById("confirmModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+      pendingModalAction = null;
+    }
+
+    document.getElementById("modalConfirmBtn").addEventListener("click", async () => {
+      const fn = pendingModalAction;
+      closeModal();
+      if (typeof fn === "function") await fn();
+    });
+
+    function showToast(message, type = "success") {
+      const container = document.getElementById("toastContainer");
+      const toast = document.createElement("div");
+      const colorClass = type === "error"
+        ? "bg-rose-600 text-white"
+        : "bg-slate-900 text-white";
+      toast.className = `pointer-events-auto px-4 py-2.5 rounded-xl shadow-lg text-xs sm:text-sm font-semibold ${colorClass} transition-all duration-300`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.classList.add("opacity-0", "translate-y-2");
+        setTimeout(() => toast.remove(), 300);
+      }, 2800);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function escapeAttr(str) {
+      return escapeHtml(str).replace(/'/g, "&#39;");
+    }
+
+    // Ekspos fungsi ke window agar bisa dipanggil dari atribut HTML
+    window.switchTab = switchTab;
+    window.toggleProjectorMode = toggleProjectorMode;
+    window.celebrateAwarding = celebrateAwarding;
+    window.exportToCSV = exportToCSV;
+    window.addNewTeam = addNewTeam;
+    window.openDeleteModal = openDeleteModal;
+    window.openResetModal = openResetModal;
+    window.closeModal = closeModal;
+    window.onFieldInput = handleFieldChange;
+    window.setFocused = (id) => { focusedInputId = id; };
+    window.clearFocused = () => {
+      focusedInputId = null;
+      // Setelah selesai mengetik, sinkronkan tampilan tabel dengan state terbaru
+      renderHari1Table();
+      renderHari2Table();
+      if (window.lucide) lucide.createIcons();
+    };
+
+    // Mulai aplikasi saat halaman selesai dimuat
+    window.addEventListener("DOMContentLoaded", () => {
+      switchTab("klasemen");
+      if (window.lucide) lucide.createIcons();
+      initFirebase();
+    });
+  </script>
+</body>
+</html>
