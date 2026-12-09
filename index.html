@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Rekap Poin & Klasemen Live — LDK OSIS SMKN 2 Purbalingga 2026</title>
+  <title>Rekap Poin & Klasemen Live — LDK SMKN 2 Purbalingga 2026</title>
 
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -563,16 +563,16 @@
     // 1. KONFIGURASI GOOGLE APPS SCRIPT (HARDCODED)
     // =========================================================================
     const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxDQR69qI5wurppe3aB8y1G27Niytv1fL3X6jNWc3fvkm97Ja18sDqWzPUp69-Pgg/exec";
-    const DATA_STORAGE_KEY = "ldk_smakda_2026_teams_cache_v2";
+    const DATA_STORAGE_KEY = "ldk_smakda_2026_teams_cache_v3";
 
     // =========================================================================
-    // 2. DATA DEFAULT 8 TIM (T-01..T-04 PUTRA, T-05..T-08 PUTRI)
+    // 2. DATA DEFAULT 8 TIM (20 KEY PERSIS SESUAI CODE.GS)
     // =========================================================================
-    function createEmptyTeam(code, name, category = "Putra", lo = "") {
+    function createEmptyTeam(kode, nama, kategori = "Putra", lo = "") {
       return {
-        code,
-        name,
-        category,
+        kode,
+        nama,
+        kategori,
         lo,
         h1_disiplin: 0,
         h1_yelyel: 0,
@@ -581,10 +581,10 @@
         h1_pitching: 0,
         h1_penalti: 0,
         h2_disiplin: 0,
-        h2_ob1: 0,
-        h2_ob2: 0,
-        h2_ob3: 0,
-        h2_ob4: 0,
+        h2_outbond1: 0,
+        h2_outbond2: 0,
+        h2_outbond3: 0,
+        h2_outbond4: 0,
         h2_wg1: 0,
         h2_wg2: 0,
         h2_wg3: 0,
@@ -616,12 +616,22 @@
     let focusedInputId = null;
     let saveDebounceTimer = null;
     let isPosting = false;
+    let pendingSave = false;
     let pendingModalAction = null;
 
     function num(val) {
       const n = parseInt(val, 10);
       return Number.isNaN(n) || n < 0 ? 0 : n;
     }
+
+    // Peringatan sebelum refresh/tutup tab jika masih dalam proses menyimpan
+    window.addEventListener("beforeunload", (e) => {
+      if (state.syncState === "saving" || saveDebounceTimer || isPosting || pendingSave) {
+        e.preventDefault();
+        e.returnValue = "Data sedang disimpan otomatis ke Spreadsheet. Tunggu beberapa detik hingga status 'Sudah tersimpan'.";
+        return e.returnValue;
+      }
+    });
 
     // =========================================================================
     // 4. STATUS PINTAR TOMBOL AUTO-SAVE
@@ -660,7 +670,6 @@
       if (state.syncState === "error") {
         await pushToSpreadsheet();
       } else if (state.syncState === "saved") {
-        // Sinkronisasi halus ulang dari Spreadsheet
         updateAutoSaveUI("loading");
         await fetchFromSpreadsheet(false);
       }
@@ -680,10 +689,10 @@
 
       const subH2 =
         num(t.h2_disiplin) +
-        num(t.h2_ob1) +
-        num(t.h2_ob2) +
-        num(t.h2_ob3) +
-        num(t.h2_ob4) +
+        num(t.h2_outbond1) +
+        num(t.h2_outbond2) +
+        num(t.h2_outbond3) +
+        num(t.h2_outbond4) +
         num(t.h2_wg1) +
         num(t.h2_wg2) +
         num(t.h2_wg3) +
@@ -718,7 +727,7 @@
     }
 
     // =========================================================================
-    // 6. SINKRONISASI SPREADSHEET (GET, POST DEBOUNCE 600MS, POLLING 20S)
+    // 6. SINKRONISASI SPREADSHEET (GET ANTI-CACHE, POST VERIFIED, POLLING 15S)
     // =========================================================================
     function saveLocalBackup() {
       try {
@@ -740,33 +749,37 @@
     }
 
     function normalizeTeam(raw, idx) {
-      const code = String(raw.code || `T-${String(idx + 1).padStart(2, "0")}`);
-      const base = createEmptyTeam(code, String(raw.name || `Tim ${idx + 1}`), String(raw.category || "Putra"), String(raw.lo || ""));
-      Object.keys(base).forEach((k) => {
+      const kode = String(raw.kode ?? raw.code ?? `T-${String(idx + 1).padStart(2, "0")}`);
+      const nama = String(raw.nama ?? raw.name ?? `Tim ${idx + 1}`);
+      const kategori = String(raw.kategori ?? raw.category ?? "Putra");
+      const lo = String(raw.lo ?? "");
+      const base = createEmptyTeam(kode, nama, kategori, lo);
+
+      const numericKeys = [
+        "h1_disiplin", "h1_yelyel", "h1_kepemimpinan", "h1_public_speaking", "h1_pitching", "h1_penalti",
+        "h2_disiplin", "h2_outbond1", "h2_outbond2", "h2_outbond3", "h2_outbond4",
+        "h2_wg1", "h2_wg2", "h2_wg3", "h2_wg4", "h2_penalti"
+      ];
+
+      numericKeys.forEach((k) => {
         if (raw[k] !== undefined && raw[k] !== null) {
-          base[k] = ["code", "name", "category", "lo"].includes(k) ? String(raw[k]) : num(raw[k]);
+          base[k] = num(raw[k]);
         }
       });
       return base;
     }
 
-    function extractTeamsArray(json) {
-      if (Array.isArray(json)) return json;
-      if (json && Array.isArray(json.teams)) return json.teams;
-      if (json && Array.isArray(json.data)) return json.data;
-      if (json && json.data && Array.isArray(json.data.teams)) return json.data.teams;
-      return null;
-    }
-
     async function fetchFromSpreadsheet(silent = false) {
       try {
-        const res = await fetch(`${SCRIPT_URL}?action=get&_t=${Date.now()}`, { method: "GET" });
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        const json = await res.json();
+        const response = await fetch(SCRIPT_URL + "?action=get&t=" + Date.now(), {
+          method: "GET",
+          redirect: "follow"
+        });
+        if (!response.ok) throw new Error("HTTP " + response.status);
 
-        const extracted = extractTeamsArray(json);
-        if (extracted && extracted.length > 0) {
-          state.teams = extracted.map((t, i) => normalizeTeam(t, i));
+        const result = await response.json();
+        if (result && result.status === "ok" && Array.isArray(result.teams) && result.teams.length > 0) {
+          state.teams = result.teams.map((t, i) => normalizeTeam(t, i));
           saveLocalBackup();
         } else if (state.teams.length === 0) {
           state.teams = JSON.parse(JSON.stringify(DEFAULT_TEAMS));
@@ -774,56 +787,80 @@
 
         updateAutoSaveUI("saved");
         renderAll();
-        if (!silent) showToast("Data berhasil disinkronkan dari Spreadsheet.", "success");
+        if (!silent) showToast("Data terbaru berhasil dimuat dari Spreadsheet.", "success");
       } catch (err) {
-        console.error("Fetch error:", err);
+        console.error("GET Spreadsheet error:", err);
         if (state.teams.length === 0) {
           state.teams = loadLocalBackup();
           renderAll();
         }
         updateAutoSaveUI("error");
-        if (!silent) showToast("Gagal memuat dari Spreadsheet. Menggunakan data lokal.", "error");
+        if (!silent) showToast("Gagal memuat dari Spreadsheet. Periksa koneksi internet.", "error");
       }
     }
 
     async function pushToSpreadsheet() {
+      if (isPosting) {
+        pendingSave = true;
+        return;
+      }
+
       saveLocalBackup();
       isPosting = true;
+      pendingSave = false;
       updateAutoSaveUI("saving");
 
       try {
-        const res = await fetch(SCRIPT_URL, {
+        const response = await fetch(SCRIPT_URL, {
           method: "POST",
+          redirect: "follow",
           headers: { "Content-Type": "text/plain;charset=utf-8" },
           body: JSON.stringify({ action: "save", teams: state.teams })
         });
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        updateAutoSaveUI("saved");
+
+        const result = await response.json();
+        if (response.ok && result && result.status === "ok") {
+          if (!pendingSave) {
+            updateAutoSaveUI("saved");
+          }
+        } else {
+          throw new Error((result && result.message) || "Respon server tidak valid");
+        }
       } catch (err) {
-        console.error("POST error:", err);
+        console.error("POST Spreadsheet error:", err);
         updateAutoSaveUI("error");
-        showToast("Gangguan jaringan. Klik tombol merah di kanan atas untuk simpan ulang.", "error");
+        showToast("Gagal menyimpan ke Spreadsheet. Klik tombol merah untuk coba lagi.", "error");
       } finally {
         isPosting = false;
+        if (pendingSave) {
+          pendingSave = false;
+          pushToSpreadsheet();
+        }
       }
     }
 
     function triggerAutoSave() {
       saveLocalBackup();
       updateAutoSaveUI("saving");
+
+      if (isPosting) {
+        pendingSave = true;
+        return;
+      }
+
       if (saveDebounceTimer) clearTimeout(saveDebounceTimer);
       saveDebounceTimer = setTimeout(() => {
         saveDebounceTimer = null;
         pushToSpreadsheet();
-      }, 600);
+      }, 700);
     }
 
-    // Auto-polling GET setiap 20 detik, otomatis jeda saat user mengetik / debounce / POST aktif
+    // Auto-polling GET setiap 15 detik (otomatis jeda saat mengetik / menyimpan)
     setInterval(() => {
-      if (!focusedInputId && !saveDebounceTimer && !isPosting && state.syncState !== "error") {
+      if (!focusedInputId && !saveDebounceTimer && !isPosting && !pendingSave && state.syncState !== "error") {
         fetchFromSpreadsheet(true);
       }
-    }, 20000);
+    }, 15000);
 
     // =========================================================================
     // 7. HANDLER INPUT (STABIL & ANTI-LOMPAT KURSOR)
@@ -850,18 +887,18 @@
       if (elSub2) elSub2.textContent = m.subH2;
 
       const h2Code = document.getElementById(`h2-code-${index}`);
-      if (h2Code) h2Code.textContent = t.code;
+      if (h2Code) h2Code.textContent = t.kode;
 
       const h2Name = document.getElementById(`h2-name-${index}`);
-      if (h2Name) h2Name.textContent = t.name;
+      if (h2Name) h2Name.textContent = t.nama;
 
       const h2Lo = document.getElementById(`h2-lo-${index}`);
       if (h2Lo) h2Lo.textContent = t.lo || "-";
 
       const h2Cat = document.getElementById(`h2-cat-${index}`);
       if (h2Cat) {
-        h2Cat.textContent = t.category;
-        h2Cat.className = t.category === "Putra"
+        h2Cat.textContent = t.kategori;
+        h2Cat.className = t.kategori === "Putra"
           ? "inline-flex px-2 py-0.5 rounded-full text-[11px] font-bold bg-blue-100 text-blue-700"
           : "inline-flex px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700";
       }
@@ -893,8 +930,8 @@
           metaEl.textContent = "Belum ada skor masuk";
           scoreEl.textContent = "0 Poin";
         } else {
-          nameEl.textContent = team.name;
-          metaEl.textContent = `${team.code} • ${team.category} • LO: ${team.lo || "-"}`;
+          nameEl.textContent = team.nama;
+          metaEl.textContent = `${team.kode} • ${team.kategori} • LO: ${team.lo || "-"}`;
           scoreEl.textContent = `${team.totalPoin} Poin`;
         }
       });
@@ -926,14 +963,14 @@
           }
         }
 
-        const catBadge = t.category === "Putra"
+        const catBadge = t.kategori === "Putra"
           ? `<span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-100 text-blue-700">Putra</span>`
           : `<span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-700">Putri</span>`;
 
         return `
           <tr class="${rowBg} transition-colors">
-            <td class="py-3 px-3 font-mono text-xs font-bold text-slate-500">${escapeHtml(t.code)}</td>
-            <td class="py-3 px-3 font-bold text-navy-900">${escapeHtml(t.name)}</td>
+            <td class="py-3 px-3 font-mono text-xs font-bold text-slate-500">${escapeHtml(t.kode)}</td>
+            <td class="py-3 px-3 font-bold text-navy-900">${escapeHtml(t.nama)}</td>
             <td class="py-3 px-3 text-center">${catBadge}</td>
             <td class="py-3 px-3 text-slate-600 font-medium">${escapeHtml(t.lo || "-")}</td>
             <td class="py-3 px-3 text-right font-semibold text-slate-700">${t.subH1}</td>
@@ -974,13 +1011,13 @@
       if (!canvas) return;
 
       const ranked = getRankedTeams();
-      const labels = ranked.map((t) => `${t.name} (${t.code})`);
+      const labels = ranked.map((t) => `${t.nama} (${t.kode})`);
       const data = ranked.map((t) => t.totalPoin);
       const bgColors = ranked.map((t, i) => {
         if (t.totalPoin > 0 && i === 0) return "rgba(245, 158, 11, 0.9)";
         if (t.totalPoin > 0 && i === 1) return "rgba(100, 116, 139, 0.85)";
         if (t.totalPoin > 0 && i === 2) return "rgba(234, 88, 12, 0.85)";
-        return t.category === "Putra" ? "rgba(15, 37, 68, 0.84)" : "rgba(16, 185, 129, 0.84)";
+        return t.kategori === "Putra" ? "rgba(15, 37, 68, 0.84)" : "rgba(16, 185, 129, 0.84)";
       });
 
       if (chartInstance) {
@@ -1039,23 +1076,23 @@
         return `
           <tr class="hover:bg-slate-50/80 transition-colors">
             <td class="py-2.5 px-2">
-              <input id="inp-h1-${idx}-code" type="text" value="${escapeAttr(t.code)}"
+              <input id="inp-h1-${idx}-kode" type="text" value="${escapeAttr(t.kode)}"
                 onfocus="setFocused(this.id)" onblur="clearFocused()"
-                oninput="handleFieldChange(${idx}, 'code', this.value, false)"
+                oninput="handleFieldChange(${idx}, 'kode', this.value, false)"
                 class="w-full px-2 py-1.5 rounded-lg border border-slate-200 focus:border-navy-900 focus:ring-2 focus:ring-navy-100 outline-none font-mono text-xs font-bold text-slate-600" />
             </td>
             <td class="py-2.5 px-2">
-              <input id="inp-h1-${idx}-name" type="text" value="${escapeAttr(t.name)}"
+              <input id="inp-h1-${idx}-nama" type="text" value="${escapeAttr(t.nama)}"
                 onfocus="setFocused(this.id)" onblur="clearFocused()"
-                oninput="handleFieldChange(${idx}, 'name', this.value, false)"
+                oninput="handleFieldChange(${idx}, 'nama', this.value, false)"
                 class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 focus:border-navy-900 focus:ring-2 focus:ring-navy-100 outline-none text-sm font-semibold text-slate-800" />
             </td>
             <td class="py-2.5 px-2">
-              <select id="inp-h1-${idx}-category"
-                onchange="handleFieldChange(${idx}, 'category', this.value, false)"
-                class="w-full px-2 py-1.5 rounded-lg border border-slate-200 focus:border-navy-900 outline-none text-xs font-bold ${t.category === 'Putra' ? 'bg-blue-50 text-blue-700' : 'bg-rose-50 text-rose-700'}">
-                <option value="Putra" ${t.category === "Putra" ? "selected" : ""}>Putra</option>
-                <option value="Putri" ${t.category === "Putri" ? "selected" : ""}>Putri</option>
+              <select id="inp-h1-${idx}-kategori"
+                onchange="handleFieldChange(${idx}, 'kategori', this.value, false)"
+                class="w-full px-2 py-1.5 rounded-lg border border-slate-200 focus:border-navy-900 outline-none text-xs font-bold ${t.kategori === 'Putra' ? 'bg-blue-50 text-blue-700' : 'bg-rose-50 text-rose-700'}">
+                <option value="Putra" ${t.kategori === "Putra" ? "selected" : ""}>Putra</option>
+                <option value="Putri" ${t.kategori === "Putri" ? "selected" : ""}>Putri</option>
               </select>
             </td>
             <td class="py-2.5 px-2">
@@ -1090,29 +1127,29 @@
 
       tbody.innerHTML = state.teams.map((t, idx) => {
         const m = computeTeamMetrics(t, idx);
-        const catClass = t.category === "Putra"
+        const catClass = t.kategori === "Putra"
           ? "inline-flex px-2 py-0.5 rounded-full text-[11px] font-bold bg-blue-100 text-blue-700"
           : "inline-flex px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700";
 
         return `
           <tr class="hover:bg-slate-50/80 transition-colors">
             <td class="py-2.5 px-3 font-mono text-xs font-bold text-slate-500">
-              <span id="h2-code-${idx}">${escapeHtml(t.code)}</span>
+              <span id="h2-code-${idx}">${escapeHtml(t.kode)}</span>
             </td>
             <td class="py-2.5 px-3 font-bold text-navy-900 truncate max-w-[140px]">
-              <span id="h2-name-${idx}">${escapeHtml(t.name)}</span>
+              <span id="h2-name-${idx}">${escapeHtml(t.nama)}</span>
             </td>
             <td class="py-2.5 px-2 text-center">
-              <span id="h2-cat-${idx}" class="${catClass}">${escapeHtml(t.category)}</span>
+              <span id="h2-cat-${idx}" class="${catClass}">${escapeHtml(t.kategori)}</span>
             </td>
             <td class="py-2.5 px-3 text-xs text-slate-600 truncate max-w-[110px]">
               <span id="h2-lo-${idx}">${escapeHtml(t.lo || "-")}</span>
             </td>
             ${renderNumCell("h2", idx, "h2_disiplin", t.h2_disiplin, "bg-amber-50/70 border-amber-200 focus:border-amber-500")}
-            ${renderNumCell("h2", idx, "h2_ob1", t.h2_ob1, "bg-amber-50/70 border-amber-200 focus:border-amber-500")}
-            ${renderNumCell("h2", idx, "h2_ob2", t.h2_ob2, "bg-amber-50/70 border-amber-200 focus:border-amber-500")}
-            ${renderNumCell("h2", idx, "h2_ob3", t.h2_ob3, "bg-amber-50/70 border-amber-200 focus:border-amber-500")}
-            ${renderNumCell("h2", idx, "h2_ob4", t.h2_ob4, "bg-amber-50/70 border-amber-200 focus:border-amber-500")}
+            ${renderNumCell("h2", idx, "h2_outbond1", t.h2_outbond1, "bg-amber-50/70 border-amber-200 focus:border-amber-500")}
+            ${renderNumCell("h2", idx, "h2_outbond2", t.h2_outbond2, "bg-amber-50/70 border-amber-200 focus:border-amber-500")}
+            ${renderNumCell("h2", idx, "h2_outbond3", t.h2_outbond3, "bg-amber-50/70 border-amber-200 focus:border-amber-500")}
+            ${renderNumCell("h2", idx, "h2_outbond4", t.h2_outbond4, "bg-amber-50/70 border-amber-200 focus:border-amber-500")}
             ${renderNumCell("h2", idx, "h2_wg1", t.h2_wg1, "bg-amber-50/70 border-amber-200 focus:border-amber-500")}
             ${renderNumCell("h2", idx, "h2_wg2", t.h2_wg2, "bg-amber-50/70 border-amber-200 focus:border-amber-500")}
             ${renderNumCell("h2", idx, "h2_wg3", t.h2_wg3, "bg-amber-50/70 border-amber-200 focus:border-amber-500")}
@@ -1142,11 +1179,11 @@
     // =========================================================================
     function addNewTeam() {
       const nextNum = state.teams.length + 1;
-      const code = `T-${String(nextNum).padStart(2, "0")}`;
-      state.teams.push(createEmptyTeam(code, `Tim Baru ${nextNum}`, "Putra", `LO ${nextNum}`));
+      const kode = `T-${String(nextNum).padStart(2, "0")}`;
+      state.teams.push(createEmptyTeam(kode, `Tim Baru ${nextNum}`, "Putra", `LO ${nextNum}`));
       renderAll();
       triggerAutoSave();
-      showToast(`Tim baru (${code}) ditambahkan & disimpan otomatis.`, "success");
+      showToast(`Tim baru (${kode}) ditambahkan & disimpan otomatis.`, "success");
     }
 
     function openDeleteModal(idx) {
@@ -1154,12 +1191,12 @@
       if (!t) return;
       showConfirmModal(
         "Hapus Tim?",
-        `Anda yakin ingin menghapus "${t.name}" (${t.code})? Seluruh data poin tim ini akan dihapus dari Spreadsheet.`,
+        `Anda yakin ingin menghapus "${t.nama}" (${t.kode})? Seluruh data poin tim ini akan dihapus dari Spreadsheet.`,
         () => {
           state.teams.splice(idx, 1);
           renderAll();
           triggerAutoSave();
-          showToast(`Tim ${t.name} (${t.code}) dihapus.`, "success");
+          showToast(`Tim ${t.nama} (${t.kode}) dihapus.`, "success");
         }
       );
     }
@@ -1169,7 +1206,7 @@
         "Reset Semua Poin?",
         "Seluruh nilai Hari 1, Hari 2, dan Penalti untuk semua tim akan dikembalikan ke 0 dan langsung disimpan ke Spreadsheet. Identitas tim tetap dipertahankan.",
         () => {
-          state.teams = state.teams.map((t) => createEmptyTeam(t.code, t.name, t.category, t.lo));
+          state.teams = state.teams.map((t) => createEmptyTeam(t.kode, t.nama, t.kategori, t.lo));
           renderAll();
           triggerAutoSave();
           showToast("Semua poin direset ke 0 & disimpan otomatis.", "success");
@@ -1188,9 +1225,9 @@
       ];
 
       const rows = ranked.map((t) => [
-        t.rank, t.code, `"${String(t.name).replace(/"/g, '""')}"`, t.category, `"${String(t.lo || "").replace(/"/g, '""')}"`,
+        t.rank, t.kode, `"${String(t.nama).replace(/"/g, '""')}"`, t.kategori, `"${String(t.lo || "").replace(/"/g, '""')}"`,
         t.h1_disiplin, t.h1_yelyel, t.h1_kepemimpinan, t.h1_public_speaking, t.h1_pitching, t.h1_penalti, t.subH1,
-        t.h2_disiplin, t.h2_ob1, t.h2_ob2, t.h2_ob3, t.h2_ob4,
+        t.h2_disiplin, t.h2_outbond1, t.h2_outbond2, t.h2_outbond3, t.h2_outbond4,
         t.h2_wg1, t.h2_wg2, t.h2_wg3, t.h2_wg4, t.h2_penalti, t.subH2,
         t.totalDisiplin, t.totalPenalti, t.totalPoin, t.tieBreakScore.toFixed(4)
       ]);
